@@ -210,9 +210,9 @@ final class EanConfigScreen extends Screen {
         for (BooleanSupplier check : checks) {
             if (!check.getAsBoolean()) error = tr("invalid");
         }
-        if (error == null && page == Page.FLIGHT) {
-            if (flight.getMinSpeed() > flight.getMaxSpeed()) error = tr("speedRange");
-            else if (flight.getMinHeight() >= flight.getMaxHeight()) error = tr("heightRange");
+        if (error == null && (flightEdited || page == Page.FLIGHT)) {
+            String key = flight.validationError();
+            if (key != null) error = Text.translatable(key);
         }
         return error == null;
     }

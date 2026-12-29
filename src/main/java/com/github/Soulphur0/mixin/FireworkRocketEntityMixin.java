@@ -58,7 +58,6 @@ public class FireworkRocketEntityMixin {
         double altitudeCalculatedSpeed = (configInstance.isAltitudeDeterminesSpeed()) ? MathHelper.clamp(EanMath.getLinealValue(curveStart, minSpeed, curveEnd, maxSpeed, shooterAltitude), minSpeed, maxSpeed) : minSpeed;
 
         // + Equation that determines an estimate for which speedMultiplier to apply at different theoretical speed altitudes.
-        double speedMultiplier = 0.0000006453840919839 * Math.pow(altitudeCalculatedSpeed, 2) + 0.0508467 * altitudeCalculatedSpeed - 0.202377;
-        return speedMultiplier;
+        return 0.0000006453840919839 * Math.pow(altitudeCalculatedSpeed, 2) + 0.0508467 * altitudeCalculatedSpeed - 0.202377;
     }
 }

@@ -1,36 +1,16 @@
 package com.github.Soulphur0.behaviour;
 
-import com.github.Soulphur0.config.EanServerSettings;
 import com.github.Soulphur0.config.singletons.FlightConfig;
-import com.github.Soulphur0.networking.configSync.EanServerPayloadSender;
 import com.github.Soulphur0.utility.EanMath;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class EanFlightBehaviour {
 
     // : Flight entry point for injection/modification.
-    static public Vec3d eanflightBehaviour(LivingEntity player) {
-        return ean_loadAndSyncFlightConfiguration(player);
-    }
-
-    // : Read FlightConfig from disk and sync it with the client.
-    private static Vec3d ean_loadAndSyncFlightConfiguration(LivingEntity player) {
-
-        // . Order the client to sync settings with the server if the config has changed.
-        if (!player.getEntityWorld().isClient()) {
-            if (EanServerSettings.settingsChanged) {
-                EanServerPayloadSender.syncAllClientsConfigWithServer((PlayerEntity) player);
-                EanServerSettings.settingsChanged = false;
-            }
-        }
-
-        // + Get config instance.
-        FlightConfig configInstance = FlightConfig.getOrCreateInstance();
-
-        return eanSetupFlightCalc(player, configInstance);
+    static public Vec3d eanFlightBehaviour(LivingEntity player) {
+        return eanSetupFlightCalc(player, FlightConfig.getOrCreateInstance());
     }
 
     // : Calculations.

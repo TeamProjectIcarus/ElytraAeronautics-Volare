@@ -1,11 +1,12 @@
 package com.github.Soulphur0.networking.configSync;
 
+import com.github.Soulphur0.ElytraAeronautics;
 import com.github.Soulphur0.config.EanConfigChange;
 import com.github.Soulphur0.config.EanServerSettings;
 import com.github.Soulphur0.networking.configChange.EanConfigChangePayload;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
@@ -17,37 +18,16 @@ import net.minecraft.server.network.ServerPlayerEntity;
  */
 public class EanServerPayloadSender {
 
-    // ? Sync all clients' config with the server.
-    // ¿ Used when the server config is changed by an operator.
-    public static void syncAllClientsConfigWithServer(PlayerEntity user) {
-        if (user.getEntityWorld().isClient()) return;
-
-        // + Write server settings into custom packet.
-        // PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-        // EanServerSettingsPacketSerializer.write(buf, new EanServerSettingsPacket(new
-        // EanServerSettings()));
-
-        // + Send sync order to all connected clients.
-        ServerPlayNetworking.send((ServerPlayerEntity) user, new EanConfigSyncPayload(new EanServerSettings()));
-        if (user.getEntityWorld().getServer() != null) {
-            for (ServerPlayerEntity serverPlayer : PlayerLookup.all(user.getEntityWorld().getServer())) {
-                ServerPlayNetworking.send(serverPlayer, new EanConfigSyncPayload(new EanServerSettings()));
-            }
+    public static void syncAllClientsConfigWithServer(MinecraftServer server) {
+        for (ServerPlayerEntity player : PlayerLookup.all(server)) {
+            syncClientConfigWithServer(player);
         }
     }
 
-    // ? Sync a single client's config with the server.
-    // ¿ Used when a player joins the server.
-    public static void syncClientConfigWithServer(PlayerEntity user) {
-        if (user.getEntityWorld().isClient()) return;
-
-        // + Write server settings into custom packet.
-        // PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-        // EanServerSettingsPacketSerializer.write(buf, new EanServerSettingsPacket(0,
-        // new EanServerSettings()));
-
-        // + Send sync order to the joined player.
-        ServerPlayNetworking.send((ServerPlayerEntity) user, new EanConfigSyncPayload(new EanServerSettings()));
+    public static void syncClientConfigWithServer(ServerPlayerEntity player) {
+        if (ServerPlayNetworking.canSend(player, ElytraAeronautics.CONFIG_FULL_SYNC_PAYLOAD_ID)) {
+            ServerPlayNetworking.send(player, new EanConfigSyncPayload(new EanServerSettings()));
+        }
     }
 
     // ? Send config written in command to the client.

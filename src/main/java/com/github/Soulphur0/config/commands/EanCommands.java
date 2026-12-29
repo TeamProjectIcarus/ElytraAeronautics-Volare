@@ -144,17 +144,7 @@ public class EanCommands {
                             String message = "";
 
                             if (configMode.equals("FlightConfig") && (context.getSource().getPermissions().hasPermission(new Permission.Level(PermissionLevel.ADMINS)) || context.getSource().getServer().isSingleplayer())){
-                                message = switch (arg1) {
-                                    case "altitudeDeterminesSpeed" -> setAltitudeDeterminesSpeed(value);
-                                    case "minSpeed" -> setMinSpeed(value);
-                                    case "maxSpeed" -> setMaxSpeed(value);
-                                    case "minHeight" -> setMinHeight(value);
-                                    case "maxHeight" -> setMaxHeight(value);
-                                    case "sneakingRealignsPitch" -> setSneakingRealignsPitch(value);
-                                    case "realignAngle" -> setRealignAngle(value);
-                                    case "realignRate" -> setRealignRate(value);
-                                    default -> throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-                                };
+                                message = updateFlight(arg1, value);
                             } else if (configMode.equals("FlightConfig") && !context.getSource().getPermissions().hasPermission(new Permission.Level(PermissionLevel.ADMINS))){
                                 context.getSource().sendMessage(Text.literal("You require to be an operator in order to change elytra flight settings.").formatted(Formatting.RED));
                             } else if (configMode.equals("CloudConfig")) {
@@ -271,199 +261,105 @@ public class EanCommands {
     }
 
     // $ Elytra flight configuration
-    private static String setAltitudeDeterminesSpeed(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
+    private static String updateFlight(String name, String value) throws CommandSyntaxException {
+        FlightConfig.Options option;
+        try {
+            option = FlightConfig.Options.valueOf(name);
+        } catch (IllegalArgumentException unknown) {
+            throw flightError("command.error.attribute");
+        }
+        if ("-help".equals(value)) return flightHelp(option);
+
+        FlightConfig draft = FlightConfig.draft();
+        try {
+            draft.apply(option, value);
+        } catch (NumberFormatException invalid) {
+            throw flightError("command.error.value");
+        } catch (IllegalArgumentException invalidBoolean) {
+            throw flightError("command.error.value.boolean");
+        }
+        String error = draft.validationError();
+        if (error != null) throw flightError(error);
+        if (!FlightConfig.save(draft)) throw flightError("elytra_aeronautics.config.saveFailed");
+
+        return switch (option) {
+            case altitudeDeterminesSpeed -> draft.isAltitudeDeterminesSpeed() ? "Altitude now determines elytra flight speed." : "Altitude no longer determines elytra flight speed.";
+            case minSpeed -> "Minimum flight speed is now " + value + "m/s";
+            case maxSpeed -> "Maximum flight speed is now " + value + "m/s";
+            case minHeight -> "The minimum height at which flight speed increases is now " + value + "m of altitude.";
+            case maxHeight -> "The maximum height at which flight speed increases is now " + value + "m of altitude.";
+            case sneakingRealignsPitch -> draft.isSneakingRealignsPitch() ? "Sneaking mid flight now realigns flight pitch." : "Sneaking mid flight no longer realigns flight pitch.";
+            case realignAngle -> "The realign angle is now set to " + value + " degrees.";
+            case realignRate -> "The realign rate is now set to " + value + " degrees-per-tick.";
+        };
+    }
+
+    private static CommandSyntaxException flightError(String key) {
+        return new SimpleCommandExceptionType(Text.translatable(key)).create();
+    }
+
+    private static String flightHelp(FlightConfig.Options option) {
+        return switch (option) {
+            case altitudeDeterminesSpeed -> """
+
                         --- Altitude determines flight speed ---
                         Set to true to make elytra flight faster at higher altitudes.
                         Set to false to disable this feature.
                         Flight speed will be determined by the minSpeed setting.
-                        
+
                         Default value: true
                         """;
-        try{
-            boolean altitudeDeterminesSpeed = Boolean.parseBoolean(value);
+            case minSpeed -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setAltitudeDeterminesSpeed(altitudeDeterminesSpeed);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return (altitudeDeterminesSpeed) ? "Altitude now determines elytra flight speed." : "Altitude no longer determines elytra flight speed.";
-        } catch (Exception e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setMinSpeed(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Minimal flight speed ---
                         Minimal flight speed achieved by travelling at a zero degree angle.
-                        
+
                         Default value: 30.35 (m/s) (Vanilla flight speed)
                         """;
-        try{
-            double minSpeed = Double.parseDouble(value);
+            case maxSpeed -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setMinSpeed(minSpeed);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return "Minimum flight speed is now " + value + "m/s";
-        } catch (NumberFormatException e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setMaxSpeed(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Maximum flight speed ---
                         Maximum flight speed achieved by travelling at a zero degree angle.
-                        
+
                         Default value: 257.22 (m/s)
                         """;
-        try{
-            double maxSpeed = Double.parseDouble(value);
+            case minHeight -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setMaxSpeed(maxSpeed);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return "Maximum flight speed is now " + value + "m/s";
-        } catch (NumberFormatException e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setMinHeight(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Minimal height ---
                         Altitude (Y) at which flight speed starts to increase.
-                        
+
                         Default value: 250
                         """;
-        try{
-            double minHeight = Double.parseDouble(value);
+            case maxHeight -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setMinHeight(minHeight);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return "The minimum height at which flight speed increases is now " + value + "m of altitude.";
-        } catch (NumberFormatException e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setMaxHeight(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Maximum height ---
                         Altitude (Y) at which flight speed reaches its maximum.
-                        
+
                         Default value: 1000
                         """;
-        try{
-            double maxHeight = Double.parseDouble(value);
+            case sneakingRealignsPitch -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setMaxHeight(maxHeight);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return "The maximum height at which flight speed increases is now " + value + "m of altitude.";
-        } catch (NumberFormatException e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setSneakingRealignsPitch(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Sneaking realigns pitch ---
                         Set to true to realign your pitch when sneaking mid-flight.
                         Set to false to disable this feature.
-                        
+
                         Default value: true
                         """;
-        try{
-            boolean sneakingRealignsPitch = Boolean.parseBoolean(value);
+            case realignAngle -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setSneakingRealignsPitch(sneakingRealignsPitch);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return (sneakingRealignsPitch) ? "Sneaking mid flight now realigns flight pitch." : "Sneaking mid flight no longer realigns flight pitch.";
-        } catch (Exception e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setRealignAngle(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Pitch realignment angle ---
                         Pitch angle at which the player will align towards when sneaking mid-flight.
-                        
+
                         Default value: 0.0 (degrees)
                         """;
-        try{
-            float realignAngle = Float.parseFloat(value);
+            case realignRate -> """
 
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setRealignAngle(realignAngle);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return "The realign angle is now set to " + value + " degrees.";
-        } catch (NumberFormatException e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
-    }
-
-    private static String setRealignRate(String value) throws CommandSyntaxException {
-        if (Objects.equals(value, "-help"))
-            return """
-                        
                         --- Pitch realignment rate ---
                         Amount of rotation at which the player will realign towards the "realignAngle".
-                        
+
                         Default value: 0.1 (degrees-per-tick)
                         """;
-        try{
-            float realignRate = Float.parseFloat(value);
-
-            // Write new value to current config instance.
-            FlightConfig.getOrCreateInstance().setRealignRate(realignRate);
-
-            // Write new value to disk, notifying settings change to the server.
-            FlightConfig.writeToDisk();
-
-            return "The realign rate is now set to " + value + " degrees-per-tick.";
-        } catch (NumberFormatException e){
-            throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-        }
+        };
     }
 
     // : CLIENT CONFIG ---------------------------------------------------------------------------------------------------

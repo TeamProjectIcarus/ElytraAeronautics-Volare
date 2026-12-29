@@ -2,6 +2,7 @@ package com.github.Soulphur0.config.singletons;
 
 import com.github.Soulphur0.config.EanServerSettings;
 import com.google.gson.annotations.Expose;
+import org.jetbrains.annotations.Nullable;
 
 public class FlightConfig {
 
@@ -67,7 +68,13 @@ public class FlightConfig {
     private static final String FILE = "elytra_flight_settings.json";
 
     public static void readFromDisk() {
-        instance = ConfigFiles.read(FILE, FlightConfig.class, FlightConfig::new);
+        FlightConfig loaded = ConfigFiles.read(FILE, FlightConfig.class, FlightConfig::new);
+        String error = loaded.validationError();
+        if (error != null) {
+            com.github.Soulphur0.ElytraAeronautics.LOGGER.warn("Invalid {} ({}), using defaults", FILE, error);
+            loaded = new FlightConfig();
+        }
+        instance = loaded;
     }
 
     public static FlightConfig draft() {
@@ -75,14 +82,41 @@ public class FlightConfig {
     }
 
     public static boolean save(FlightConfig settings) {
-        if (!ConfigFiles.write(FILE, settings)) return false;
+        if (settings.validationError() != null || !ConfigFiles.write(FILE, settings)) return false;
         instance = settings;
         EanServerSettings.settingsChanged = true;
         return true;
     }
 
-    public static void writeToDisk() {
-        save(getOrCreateInstance());
+    public void apply(Options option, String value) {
+        switch (option) {
+            case altitudeDeterminesSpeed -> setAltitudeDeterminesSpeed(parseBoolean(value));
+            case sneakingRealignsPitch -> setSneakingRealignsPitch(parseBoolean(value));
+            case minSpeed -> setMinSpeed(Double.parseDouble(value));
+            case maxSpeed -> setMaxSpeed(Double.parseDouble(value));
+            case minHeight -> setMinHeight(Double.parseDouble(value));
+            case maxHeight -> setMaxHeight(Double.parseDouble(value));
+            case realignAngle -> setRealignAngle(Float.parseFloat(value));
+            case realignRate -> setRealignRate(Float.parseFloat(value));
+        }
+    }
+
+    private static boolean parseBoolean(String value) {
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        throw new IllegalArgumentException("Expected true or false");
+    }
+
+    public @Nullable String validationError() {
+        if (!Double.isFinite(minSpeed) || !Double.isFinite(maxSpeed) || minSpeed < 0 || maxSpeed < 0
+                || !Double.isFinite(minHeight) || !Double.isFinite(maxHeight)
+                || !Float.isFinite(realignAngle) || Math.abs(realignAngle) > 90
+                || !Float.isFinite(realignRate) || realignRate < 0) {
+            return "command.error.value";
+        }
+        if (minSpeed > maxSpeed) return "elytra_aeronautics.config.speedRange";
+        if (minHeight >= maxHeight) return "elytra_aeronautics.config.heightRange";
+        return null;
     }
 
     // $ GETTERS & SETTERS

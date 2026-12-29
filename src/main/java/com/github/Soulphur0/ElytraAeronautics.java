@@ -1,5 +1,6 @@
 package com.github.Soulphur0;
 
+import com.github.Soulphur0.config.EanServerSettings;
 import com.github.Soulphur0.config.commands.EanCommands;
 import com.github.Soulphur0.config.singletons.FlightConfig;
 import com.github.Soulphur0.networking.configChange.EanConfigChangePayload;
@@ -7,6 +8,7 @@ import com.github.Soulphur0.networking.configSync.EanServerPayloadSender;
 import com.github.Soulphur0.networking.configSync.EanConfigSyncPayload;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.packet.CustomPayload;
@@ -37,6 +39,11 @@ public class ElytraAeronautics implements ModInitializer {
 
         // ? Register config command.
         EanCommands.register();
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!EanServerSettings.settingsChanged) return;
+            EanServerSettings.settingsChanged = false;
+            EanServerPayloadSender.syncAllClientsConfigWithServer(server);
+        });
 
         // ? Register event handler.
         // ¿ On world/server join, sync the config, on dedicated servers reading from
