@@ -6,6 +6,7 @@ import com.github.Soulphur0.networking.configSync.EanConfigSyncPayload;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.Context;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.PlayPayloadHandler;
+import org.jetbrains.annotations.NotNull;
 
 
 /**
@@ -17,13 +18,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.PlayPay
  */
 public class EanConfigChangeClientPayloadHandler implements PlayPayloadHandler<EanConfigSyncPayload> {
 
-  @Override
-  public void receive(EanConfigSyncPayload payload,
-                      Context context) {
-    EanServerSettings serverSettings = payload.getServerSettings();
-    FlightConfig.updateClientSettings(serverSettings.getFlightConfigInstance());
-  }
+    @Override
+    public void receive(EanConfigSyncPayload payload,
+                        @NotNull Context context) {
+        EanServerSettings serverSettings = payload.serverSettings();
+        FlightConfig.updateClientSettings(serverSettings.getFlightConfigInstance());
+    }
 
-  // ? Based on the received client setting's category, a method for its related
-  // config class updates the settings with the passed values.
+    // ? Based on the received client setting's category, a method for its related
+    // config class updates the settings with the passed values.
 }

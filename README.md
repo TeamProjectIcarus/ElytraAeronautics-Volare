@@ -7,7 +7,7 @@ This mod has three main features:
 2. Adds additional cloud layers indicating when fly speed starts to increase and when it ceases to increase, acting as a reference point for height and speed.
 3. Features 1 and 2 are FULLY customizable: you can add and setup as many cloud layers as you want, and modify extra flight speed or disable it altogether.
 
-Important: right now both ModMenu and ClothConfig are required to access to the configuration screen.
+On Fabric 1.21.11, open Mods → Elytra Aeronautics → Configure. Mod Menu is optional. You can also use `/ean` in game.
 
 # More insight into the mod
 
@@ -61,10 +61,9 @@ As previously mentioned you can either configure each layer individually, or all
 ![cloudconfigscreen](https://media.discordapp.net/attachments/754495868861677628/927180129971601448/unknown.png?width=1290&height=701)
 
 ## Integration
-- [ModMenu](https://modrinth.com/mod/modmenu) -> required to access config screen.
-- [ClothConfig](https://modrinth.com/mod/cloth-config) -> required to build config screen.
+Install [Mod Menu 17](https://modrinth.com/mod/modmenu) on the client to access the configuration screen. Cloth Config is not required. Save applies your edits, including any selected preset. Cancel or Escape discards them.
 
-(Expect ModMenu not being a mandatory requirement for accesing the config screen in a future version)
+Flight settings are editable from the title screen and in singleplayer. On remote servers the server controls flight, while cloud settings stay local.
 
 ## Known Issues
 - There might be a way to harness infinite altitude when working with very high speeds.

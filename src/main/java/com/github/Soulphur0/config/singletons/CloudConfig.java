@@ -2,26 +2,13 @@ package com.github.Soulphur0.config.singletons;
 
 import com.github.Soulphur0.config.commands.EanCommandsHelp;
 import com.github.Soulphur0.config.objects.CloudLayer;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.lang.reflect.Type;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Scanner;
+import java.util.Arrays;
+import java.util.Locale;
 
 public class CloudConfig {
 
@@ -37,7 +24,6 @@ public class CloudConfig {
   public static CloudConfig instance;
 
   // = Layers loaded in memory.
-  @Expose
   public static CloudLayer[] cloudLayers;
 
   public static CloudConfig getOrCreateInstance() {
@@ -89,6 +75,7 @@ public class CloudConfig {
           int amount;
           try {
             amount = Integer.parseInt(value);
+            if (amount < 0) throw new NumberFormatException();
             CloudConfig.getOrCreateInstance().setNumberOfLayers(amount);
           } catch (NumberFormatException e) {
             player.sendMessage(Text.translatable("command.error.value").formatted(Formatting.RED), true);
@@ -107,14 +94,11 @@ public class CloudConfig {
           }
 
           // + Set new config value.
-          String preset = value.toUpperCase();
-          switch (preset) {
-            case "DEFAULT" -> CloudConfig.cloudPreset_default();
-            case "DENSE_AND_PUFFY" -> CloudConfig.cloudPreset_denseAndPuffy();
-            case "WINDY" -> CloudConfig.cloudPreset_windy();
-            case "RAINBOW" -> CloudConfig.cloudPreset_rainbow();
-            case "SKY_HIGHWAY" -> CloudConfig.cloudPreset_skyHighway();
-            case "SEA_MIST" -> CloudConfig.cloudPreset_seaMist();
+          try {
+            setLayers(preset(Presets.valueOf(value.toUpperCase(Locale.ROOT))));
+          } catch (IllegalArgumentException e) {
+            player.sendMessage(Text.translatable("command.error.value").formatted(Formatting.RED), true);
+            return;
           }
 
           // + Notify player.
@@ -137,7 +121,7 @@ public class CloudConfig {
         case "altitude" -> {
           // _ Print help if the value was -help.
           if (value.equals("-help")) {
-            player.sendMessage(EanCommandsHelp.setCloudLayerAmount(), true);
+            player.sendMessage(EanCommandsHelp.altitude(), true);
             return;
           }
 
@@ -178,19 +162,17 @@ public class CloudConfig {
           // + Set new config value.
           String notification;
           try {
-            CloudConfig.CloudTypes cloudType = CloudConfig.CloudTypes.valueOf(value.toUpperCase());
+            CloudConfig.CloudTypes cloudType = CloudConfig.CloudTypes.valueOf(value.toUpperCase(Locale.ROOT));
 
             if (layerNumber.equals("all")) {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setCloudType(cloudType);
               }
-              CloudConfig.writeToDisk();
               notification = "Set cloud type of all layers to " + cloudType;
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setCloudType(cloudType);
 
-              CloudConfig.writeToDisk();
               notification = "Set cloud type of layer " + layerNumber + " to "
                   + CloudConfig.cloudLayers[layer - 1].getCloudType();
             }
@@ -221,13 +203,11 @@ public class CloudConfig {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setVerticalRenderDistance(verticalRenderDistance);
               }
-              CloudConfig.writeToDisk();
               notification = "Set vertical render distance of all layers to " + verticalRenderDistance + " blocks.";
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setVerticalRenderDistance(verticalRenderDistance);
 
-              CloudConfig.writeToDisk();
               notification = "Set vertical render distance of layer " + layerNumber + " to "
                   + CloudConfig.cloudLayers[layer - 1].getVerticalRenderDistance() + " blocks.";
             }
@@ -258,13 +238,11 @@ public class CloudConfig {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setLodRenderDistance(lodRenderDistance);
               }
-              CloudConfig.writeToDisk();
               notification = "Set LOD render distance of all layers to " + lodRenderDistance + " blocks.";
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setLodRenderDistance(lodRenderDistance);
 
-              CloudConfig.writeToDisk();
               notification = "Set LOD render distance of layer " + layerNumber + " to "
                   + CloudConfig.cloudLayers[layer - 1].getLodRenderDistance() + " blocks.";
             }
@@ -296,13 +274,11 @@ public class CloudConfig {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setCloudColor(cloudColor);
               }
-              CloudConfig.writeToDisk();
               notification = "Set cloud color of all layers to " + value + ".";
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setCloudColor(cloudColor);
 
-              CloudConfig.writeToDisk();
               notification = "Set cloud color of layer " + layerNumber + " to " + value + ".";
             }
           } catch (NumberFormatException e) {
@@ -332,13 +308,11 @@ public class CloudConfig {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setCloudOpacity(cloudOpacity);
               }
-              CloudConfig.writeToDisk();
               notification = "Set cloud opacity of all layers to " + value + ".";
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setCloudOpacity(cloudOpacity);
 
-              CloudConfig.writeToDisk();
               notification = "Set cloud opacity of layer " + layerNumber + " to "
                   + CloudConfig.cloudLayers[layer - 1].getCloudOpacity() + ".";
             }
@@ -375,13 +349,11 @@ public class CloudConfig {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setShading(shading);
               }
-              CloudConfig.writeToDisk();
               notification = "Set shading of all layers to " + value + ".";
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setShading(shading);
 
-              CloudConfig.writeToDisk();
               notification = "Set shading of layer " + layerNumber + " to "
                       + CloudConfig.cloudLayers[layer - 1].isShading() + ".";
             }
@@ -412,13 +384,11 @@ public class CloudConfig {
               for (CloudLayer cloudLayer : CloudConfig.cloudLayers) {
                 cloudLayer.setCloudSpeed(cloudSpeed);
               }
-              CloudConfig.writeToDisk();
               notification = "Set speed of all layers to x" + value + " speed.";
             } else {
               int layer = Integer.parseInt(layerNumber);
               CloudConfig.cloudLayers[layer - 1].setCloudSpeed(cloudSpeed);
 
-              CloudConfig.writeToDisk();
               notification = "Set speed of layer " + layerNumber + " to x"
                   + CloudConfig.cloudLayers[layer - 1].getCloudSpeed() + " speed.";
             }
@@ -439,135 +409,56 @@ public class CloudConfig {
     }
   }
 
-  // ? Reads cloud config values from the cloud config file.
-  // ¿ Only called once in mod initialization.
+  private static final String SETTINGS = "cloud_settings.json";
+  private static final String LAYERS = "cloud_layers.json";
+
   public static void readFromDisk() {
-    // Obtain the configuration directory
-    Path configDir = FabricLoader.getInstance().getConfigDir();
-
-    // Define the path for the cloud config file within the config directory
-    Path configFile = configDir.resolve("ElytraAeronautics/cloud_settings.json");
-
-    StringBuilder json = new StringBuilder();
-    try {
-      // Create dir if it doesn't exist.
-      File directory = configFile.getParent().toFile();
-      if (!directory.exists())
-        directory.mkdir();
-
-      File file = configFile.toFile();
-
-      // If the file doesn't exist yet, create instance with default values and write
-      // it to disk.
-      // Also, the default cloud preset will be generated to be saved as well.
-      if (file.createNewFile()) {
-        getOrCreateInstance();
-        cloudPreset_default();
-        writeToDisk();
-      } else {
-        FileReader reader = new FileReader(file);
-        int character;
-        while ((character = reader.read()) != -1) {
-          json.append((char) character);
-        }
-        reader.close();
-
-        // After reading general config from disk, read the cloud layers into the array.
-        readCloudLayers();
-      }
-    } catch (IOException e) {
-      e.printStackTrace();
+    instance = ConfigFiles.read(SETTINGS, CloudConfig.class, CloudConfig::new);
+    CloudLayer[] layers = ConfigFiles.read(LAYERS, CloudLayer[].class, CloudConfig::cloudPreset_default);
+    for (int i = 0; i < layers.length; i++) {
+      if (layers[i] == null) layers[i] = newLayer(i);
+      if (layers[i].getCloudType() == null) layers[i].setCloudType(CloudTypes.LOD);
     }
-
-    // Convert extracted string into the config instance.
-    Gson gson = new Gson();
-    instance = gson.fromJson(json.toString(), CloudConfig.class);
+    // The actual array is authoritative if the files disagree.
+    setLayers(layers);
   }
 
-  // ? Called every time the config is updated via command.
+  private static void setLayers(CloudLayer[] layers) {
+    cloudLayers = layers;
+    getOrCreateInstance().numberOfLayers = layers.length;
+  }
+
+  public static CloudLayer[] copyLayers(CloudLayer[] cloudLayers) {
+    return ConfigFiles.copy(cloudLayers, CloudLayer[].class);
+  }
+
+  public static boolean save(boolean enabled, CloudLayer[] layers) {
+    CloudConfig settings = new CloudConfig();
+    settings.useEanClouds = enabled;
+    settings.numberOfLayers = layers.length;
+    if (!ConfigFiles.write(LAYERS, layers) || !ConfigFiles.write(SETTINGS, settings)) return false;
+    instance = settings;
+    cloudLayers = layers;
+    return true;
+  }
+
   public static void writeToDisk() {
-    Gson gson = new GsonBuilder().setPrettyPrinting().excludeFieldsWithoutExposeAnnotation().create();
-    String json = gson.toJson(instance);
-
-    // Obtain the configuration directory
-    Path configDir = FabricLoader.getInstance().getConfigDir();
-
-    // Define the path for the config file within the config directory
-    Path configFile = configDir.resolve("ElytraAeronautics/cloud_settings.json");
-
-    try {
-      // Write JSON to the config file
-      FileWriter writer = new FileWriter(configFile.toFile());
-      writer.write(json);
-      writer.close();
-    } catch (IOException e) {
-      e.printStackTrace();
-    }
-
-    // After writing general config to disk, write the cloud layers array into JSON.
-    writeCloudLayers();
+    save(getOrCreateInstance().useEanClouds, cloudLayers);
   }
 
-  // $ Saving-to and loading-from disk all the Cloud Layers.
-  // € Always called in conjunction with the methods that read and write the
-  // config.
-
-  // ? Reads the cloud layers from disk, if not present, generates the default
-  // preset and saves it to disk.
-  public static void readCloudLayers() {
-    StringBuilder json = new StringBuilder();
-
-    try {
-      File file = new File("config/ElytraAeronautics/cloud_layers.json");
-
-      // If only the cloud layers file doesn't exist, create default one.
-      if (!file.exists()) {
-        cloudPreset_default();
-        writeCloudLayers();
-      }
-
-      Scanner reader = new Scanner(file);
-      while (reader.hasNextLine()) {
-        json.append(reader.nextLine());
-      }
-      reader.close();
-    } catch (IOException e) {
-      e.printStackTrace();
-    }
-
-    Gson gson = new Gson();
-    Type type = new TypeToken<List<CloudLayer>>() {
-    }.getType();
-    List<CloudLayer> readCloudLayers = gson.fromJson(String.valueOf(json), type);
-
-    // - Load read CloudLayers into the in-memory array.
-    cloudLayers = new CloudLayer[readCloudLayers.size()];
-    for (int i = 0; i < readCloudLayers.size(); i++) {
-      cloudLayers[i] = readCloudLayers.get(i);
-    }
+  public static CloudLayer[] preset(Presets preset) {
+    return switch (preset) {
+      case DEFAULT -> cloudPreset_default();
+      case DENSE_AND_PUFFY -> cloudPreset_denseAndPuffy();
+      case WINDY -> cloudPreset_windy();
+      case RAINBOW -> cloudPreset_rainbow();
+      case SKY_HIGHWAY -> cloudPreset_skyHighway();
+      case SEA_MIST -> cloudPreset_seaMist();
+    };
   }
 
-  // ? Called every time the config is updated via command (by the writeConfig
-  // method).
-  public static void writeCloudLayers() {
-    Gson gson = new GsonBuilder().setPrettyPrinting().excludeFieldsWithoutExposeAnnotation().create();
-    String json = gson.toJson(cloudLayers);
-
-    try {
-      FileWriter writer = new FileWriter("config/ElytraAeronautics/cloud_layers.json");
-      writer.write(json);
-      writer.close();
-    } catch (IOException e) {
-      e.printStackTrace();
-    }
-  }
-
-  // $ Cloud preset methods
-  // € Each method generates a different cloud preset, names are registered in an
-  // enum at the end.
-  public static void cloudPreset_default() {
-    getOrCreateInstance().setNumberOfLayers(3);
-    cloudLayers = new CloudLayer[3];
+  private static CloudLayer[] cloudPreset_default() {
+    CloudLayer[] cloudLayers = new CloudLayer[3];
 
     cloudLayers[0] = new CloudLayer();
     cloudLayers[0].setAltitude(192.0D);
@@ -578,11 +469,11 @@ public class CloudConfig {
 
     cloudLayers[2] = new CloudLayer();
     cloudLayers[2].setAltitude(1000.0D);
+    return cloudLayers;
   }
 
-  public static void cloudPreset_denseAndPuffy() {
-    getOrCreateInstance().setNumberOfLayers(5);
-    cloudLayers = new CloudLayer[5];
+  private static CloudLayer[] cloudPreset_denseAndPuffy() {
+    CloudLayer[] cloudLayers = new CloudLayer[5];
 
     cloudLayers[0] = new CloudLayer();
     cloudLayers[0].setAltitude(192.0D);
@@ -603,11 +494,11 @@ public class CloudConfig {
     cloudLayers[4] = new CloudLayer();
     cloudLayers[4].setAltitude(260.0D);
     cloudLayers[4].setCloudType(CloudTypes.FANCY);
+    return cloudLayers;
   }
 
-  public static void cloudPreset_windy() {
-    getOrCreateInstance().setNumberOfLayers(2);
-    cloudLayers = new CloudLayer[2];
+  private static CloudLayer[] cloudPreset_windy() {
+    CloudLayer[] cloudLayers = new CloudLayer[2];
 
     cloudLayers[0] = new CloudLayer();
     cloudLayers[0].setAltitude(192.0D);
@@ -618,11 +509,11 @@ public class CloudConfig {
     cloudLayers[1].setAltitude(242.0D);
     cloudLayers[1].setCloudType(CloudTypes.FAST);
     cloudLayers[1].setCloudSpeed(8.0F);
+    return cloudLayers;
   }
 
-  public static void cloudPreset_rainbow() {
-    getOrCreateInstance().setNumberOfLayers(7);
-    cloudLayers = new CloudLayer[7];
+  private static CloudLayer[] cloudPreset_rainbow() {
+    CloudLayer[] cloudLayers = new CloudLayer[7];
 
     cloudLayers[0] = new CloudLayer();
     cloudLayers[0].setAltitude(192.0D);
@@ -665,11 +556,11 @@ public class CloudConfig {
     cloudLayers[6].setCloudType(CloudTypes.FAST);
     cloudLayers[6].setCloudSpeed(7.0F);
     cloudLayers[6].setCloudColor(0xFFee82ee);
+    return cloudLayers;
   }
 
-  public static void cloudPreset_skyHighway() {
-    getOrCreateInstance().setNumberOfLayers(3);
-    cloudLayers = new CloudLayer[3];
+  private static CloudLayer[] cloudPreset_skyHighway() {
+    CloudLayer[] cloudLayers = new CloudLayer[3];
 
     cloudLayers[0] = new CloudLayer();
     cloudLayers[0].setAltitude(200.0D);
@@ -688,11 +579,11 @@ public class CloudConfig {
     cloudLayers[2].setCloudType(CloudTypes.FAST);
     cloudLayers[2].setCloudSpeed(64.0F);
     cloudLayers[2].setCloudColor(0xFFffff00);
+    return cloudLayers;
   }
 
-  public static void cloudPreset_seaMist() {
-    getOrCreateInstance().setNumberOfLayers(2);
-    cloudLayers = new CloudLayer[2];
+  private static CloudLayer[] cloudPreset_seaMist() {
+    CloudLayer[] cloudLayers = new CloudLayer[2];
 
     cloudLayers[0] = new CloudLayer();
     cloudLayers[0].setAltitude(192.0D);
@@ -702,6 +593,7 @@ public class CloudConfig {
     cloudLayers[1].setAltitude(63.0D);
     cloudLayers[1].setCloudType(CloudTypes.FANCY);
     cloudLayers[1].setCloudOpacity(0.2F);
+    return cloudLayers;
   }
 
   // $ GETTERS & SETTERS
@@ -717,31 +609,20 @@ public class CloudConfig {
     return numberOfLayers;
   }
 
+  private static CloudLayer newLayer(int index) {
+    CloudLayer layer = new CloudLayer();
+    layer.setAltitude(192.0 + 50.0 * index);
+    return layer;
+  }
+
+  public static CloudLayer[] resize(CloudLayer[] layers, int size) {
+    CloudLayer[] result = Arrays.copyOf(layers, size);
+    for (int i = layers.length; i < size; i++) result[i] = newLayer(i);
+    return result;
+  }
+
   public void setNumberOfLayers(int numberOfLayers) {
-    this.numberOfLayers = numberOfLayers;
-
-    if (cloudLayers == null)
-      return;
-
-    if (cloudLayers.length > this.numberOfLayers) {
-      CloudLayer[] aux = new CloudLayer[this.numberOfLayers];
-      for (int i = 0; i < this.numberOfLayers; i++) {
-        aux[i] = cloudLayers[i];
-      }
-      cloudLayers = aux;
-    } else if (cloudLayers.length < this.numberOfLayers) {
-      CloudLayer[] aux = new CloudLayer[this.numberOfLayers];
-      for (int i = 0; i < this.numberOfLayers; i++) {
-        if (i < cloudLayers.length) {
-          aux[i] = cloudLayers[i];
-          aux[i].setAltitude(192.0 + 50.0 * i);
-        } else {
-          aux[i] = new CloudLayer();
-          aux[i].setAltitude(192.0 + 50.0 * i);
-        }
-      }
-      cloudLayers = aux;
-    }
+    setLayers(resize(cloudLayers, numberOfLayers));
   }
 
   public enum Options {

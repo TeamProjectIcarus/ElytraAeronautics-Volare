@@ -42,7 +42,7 @@ public class EanCommandsHelp {
                         
                         --- Layer altitude ---
                         Altitude (Y) at which the selected cloud layer/s will render.
-                        The altitude of the two additional cloud layers that come by default mark where flight speed starts to increase and where it reaches its maximum by default configuration, although these parameters are also modifiable in the FlightConfig section. 
+                        The altitude of the two additional cloud layers that come by default mark where flight speed starts to increase and where it reaches its maximum by default configuration, although these parameters are also modifiable in the FlightConfig section.
                         
                         Default values:
                         First layer: 192.0 (Vanilla value)
@@ -55,7 +55,7 @@ public class EanCommandsHelp {
         return Text.of("""
                         
                         --- Cloud type ---
-                        The type of cloud to render for the selected cloud layer/s. 
+                        The type of cloud to render for the selected cloud layer/s.
                         There are three types:
                         
                         FAST - Vanilla fast clouds
@@ -101,7 +101,7 @@ public class EanCommandsHelp {
                         
                         Being a distance smaller than this value from the layer will show the clouds as FANCY clouds.
                         
-                        The cloud type for the layer must be configured as LOD for this to work. 
+                        The cloud type for the layer must be configured as LOD for this to work.
                         
                         Default value: 150 (blocks)
                         """);

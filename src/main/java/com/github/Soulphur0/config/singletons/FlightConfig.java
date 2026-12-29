@@ -1,16 +1,7 @@
 package com.github.Soulphur0.config.singletons;
 
 import com.github.Soulphur0.config.EanServerSettings;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
-import net.fabricmc.loader.api.FabricLoader;
-
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.nio.file.Path;
 
 public class FlightConfig {
 
@@ -37,7 +28,7 @@ public class FlightConfig {
     private float realignRate = 0.1F;
 
     // = Config instance
-    public static FlightConfig instance;
+    public static volatile FlightConfig instance;
 
     public static FlightConfig getOrCreateInstance() {
         if (instance == null){
@@ -73,69 +64,25 @@ public class FlightConfig {
         instance = flightConfig;
     }
 
-    // $ Disk read/write
+    private static final String FILE = "elytra_flight_settings.json";
 
-    // ? Reads flight config values from the flight config file.
-    // ¿ Called on upon joining any world, and whenever configuration is changed. // TODO: MAKE ITS USAGES REFLECT ITS DESCRIPTION
     public static void readFromDisk() {
-        // Obtain the configuration directory
-        Path configDir = FabricLoader.getInstance().getConfigDir();
-
-        // Define the path for the cloud config file within the config directory
-        Path configFile = configDir.resolve("ElytraAeronautics/elytra_flight_settings.json");
-
-        StringBuilder json = new StringBuilder();
-        try {
-            // Create dir if it doesn't exist.
-            File directory = configFile.getParent().toFile();
-            if (!directory.exists())
-                directory.mkdir();
-
-            File file = configFile.toFile();
-
-            // If the file doesn't exist yet, create instance with default values and write it to disk.
-            if (file.createNewFile()) {
-                getOrCreateInstance();
-                writeToDisk();
-            } else {
-                FileReader reader = new FileReader(file);
-                int character;
-                while ((character = reader.read()) != -1) {
-                    json.append((char) character);
-                }
-                reader.close();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        // Convert extracted string into the config instance.
-        Gson gson = new Gson();
-        instance = gson.fromJson(json.toString(), FlightConfig.class);
+        instance = ConfigFiles.read(FILE, FlightConfig.class, FlightConfig::new);
     }
 
-    // ? Writes flight config values to the flight config file.
-    // ¿ Called every time the config is updated via command.
-    public static void writeToDisk() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().excludeFieldsWithoutExposeAnnotation().create();
-        String json = gson.toJson(instance);
+    public static FlightConfig draft() {
+        return ConfigFiles.copy(getOrCreateInstance(), FlightConfig.class);
+    }
 
-        // Obtain the configuration directory
-        Path configDir = FabricLoader.getInstance().getConfigDir();
-
-        // Define the path for the config file within the config directory
-        Path configFile = configDir.resolve("ElytraAeronautics/elytra_flight_settings.json");
-
-        try {
-            // Write JSON to the config file
-            FileWriter writer = new FileWriter(configFile.toFile());
-            writer.write(json);
-            writer.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
+    public static boolean save(FlightConfig settings) {
+        if (!ConfigFiles.write(FILE, settings)) return false;
+        instance = settings;
         EanServerSettings.settingsChanged = true;
+        return true;
+    }
+
+    public static void writeToDisk() {
+        save(getOrCreateInstance());
     }
 
     // $ GETTERS & SETTERS

@@ -20,31 +20,21 @@ import net.minecraft.network.packet.CustomPayload;
  *
  * @see EanConfigChange
  */
-public class EanConfigChangePayload implements CustomPayload {
-  private final EanConfigChange clientSettings;
-
-  @Override
-  public Id<? extends CustomPayload> getId() {
-    return ElytraAeronautics.CONFIG_CHANGE_PAYLOAD_ID;
-  }
-
-  public EanConfigChangePayload(EanConfigChange eanClientSettings) {
-    this.clientSettings = eanClientSettings;
-  }
-
-  public EanConfigChange getClientSettings() {
-    return clientSettings;
-  }
-
-  public static final PacketCodec<PacketByteBuf, EanConfigChangePayload> CODEC = new PacketCodec<PacketByteBuf, EanConfigChangePayload>() {
+public record EanConfigChangePayload(EanConfigChange clientSettings) implements CustomPayload {
     @Override
-    public EanConfigChangePayload decode(PacketByteBuf buf) {
-      return new EanConfigChangePayload(EanConfigChange.createFromBuffer(buf));
+    public Id<? extends CustomPayload> getId() {
+        return ElytraAeronautics.CONFIG_CHANGE_PAYLOAD_ID;
     }
 
-    @Override
-    public void encode(PacketByteBuf buf, EanConfigChangePayload packet) {
-      packet.clientSettings.writeToBuffer(buf);
-    }
-  };
+    public static final PacketCodec<PacketByteBuf, EanConfigChangePayload> CODEC = new PacketCodec<PacketByteBuf, EanConfigChangePayload>() {
+        @Override
+        public EanConfigChangePayload decode(PacketByteBuf buf) {
+            return new EanConfigChangePayload(EanConfigChange.createFromBuffer(buf));
+        }
+
+        @Override
+        public void encode(PacketByteBuf buf, EanConfigChangePayload packet) {
+            packet.clientSettings.writeToBuffer(buf);
+        }
+    };
 }

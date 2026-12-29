@@ -163,10 +163,10 @@ public class EanCommands {
                                     case "setCloudLayerAmount" -> setCloudLayerAmount(executor, value);
                                     case "loadPreset" -> loadPreset(executor, value);
                                     default -> throw new SimpleCommandExceptionType(Text.translatable("command.error.value")).create();
-                                };
+                                }
                             }
 
-                            if (!message.equals(""))
+                            if (!message.isEmpty())
                                 context.getSource().sendMessage(Text.of(message));
                             return 1;
                         })
@@ -276,7 +276,7 @@ public class EanCommands {
             return """
                         
                         --- Altitude determines flight speed ---
-                        Set to true to make elytra flight faster at higher altitudes. 
+                        Set to true to make elytra flight faster at higher altitudes.
                         Set to false to disable this feature.
                         Flight speed will be determined by the minSpeed setting.
                         

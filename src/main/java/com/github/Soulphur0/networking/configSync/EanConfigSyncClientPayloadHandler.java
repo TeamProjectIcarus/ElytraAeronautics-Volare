@@ -5,6 +5,7 @@ import com.github.Soulphur0.networking.configChange.EanConfigChangePayload;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.Context;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.PlayPayloadHandler;
+import org.jetbrains.annotations.NotNull;
 //import com.github.Soulphur0.networking.server.EanServerSettingsPacketSerializer;
 
 
@@ -17,24 +18,23 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.PlayPay
  */
 public class EanConfigSyncClientPayloadHandler implements PlayPayloadHandler<EanConfigChangePayload> {
 
-  @Override
-  public void receive(EanConfigChangePayload payload,
-                      Context context) {
-    switch (payload.getClientSettings().settingValues.get(0)) {
-      case "generalCloudConfig" ->
-        CloudConfig.updateGeneralConfig(
-            context.player(),
-            payload.getClientSettings().settingValues.get(1),
-            payload.getClientSettings().settingValues.get(2));
-      case "cloudLayerConfig" -> CloudConfig.updateCloudLayerConfig(
-          context.player(),
-          payload.getClientSettings().settingValues.get(1),
-          payload.getClientSettings().settingValues.get(2),
-          payload.getClientSettings().settingValues.get(3));
+    @Override
+    public void receive(EanConfigChangePayload payload,
+                        @NotNull Context context) {
+        switch (payload.clientSettings().settingValues.get(0)) {
+            case "generalCloudConfig" -> CloudConfig.updateGeneralConfig(
+                    context.player(),
+                    payload.clientSettings().settingValues.get(1),
+                    payload.clientSettings().settingValues.get(2));
+            case "cloudLayerConfig" -> CloudConfig.updateCloudLayerConfig(
+                    context.player(),
+                    payload.clientSettings().settingValues.get(1),
+                    payload.clientSettings().settingValues.get(2),
+                    payload.clientSettings().settingValues.get(3));
+        }
     }
-  }
 
-  // ? Based on the received client setting's category, a method for its related
-  // config class updates the settings with the passed values.
+    // ? Based on the received client setting's category, a method for its related
+    // config class updates the settings with the passed values.
 
 }

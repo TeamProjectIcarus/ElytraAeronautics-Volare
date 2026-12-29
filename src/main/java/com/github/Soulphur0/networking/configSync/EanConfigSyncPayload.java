@@ -20,32 +20,22 @@ import net.minecraft.network.packet.CustomPayload;
  *
  * @see EanServerSettings
  */
-public class EanConfigSyncPayload implements CustomPayload {
-  private final EanServerSettings serverSettings;
-
-  @Override
-  public Id<? extends CustomPayload> getId() {
-    return ElytraAeronautics.CONFIG_FULL_SYNC_PAYLOAD_ID;
-  }
-
-  public EanConfigSyncPayload(EanServerSettings eanServerSettings) {
-    this.serverSettings = eanServerSettings;
-  }
-
-  public EanServerSettings getServerSettings() {
-    return serverSettings;
-  }
-
-  public static final PacketCodec<PacketByteBuf, EanConfigSyncPayload> CODEC = new PacketCodec<PacketByteBuf, EanConfigSyncPayload>() {
+public record EanConfigSyncPayload(EanServerSettings serverSettings) implements CustomPayload {
     @Override
-    public EanConfigSyncPayload decode(PacketByteBuf buf) {
-      return new EanConfigSyncPayload(EanServerSettings.createFromBuffer(buf));
+    public Id<? extends CustomPayload> getId() {
+        return ElytraAeronautics.CONFIG_FULL_SYNC_PAYLOAD_ID;
     }
 
-    @Override
-    public void encode(PacketByteBuf buf, EanConfigSyncPayload packet) {
-      packet.serverSettings.writeToBuffer(buf);
-    }
-  };
+    public static final PacketCodec<PacketByteBuf, EanConfigSyncPayload> CODEC = new PacketCodec<PacketByteBuf, EanConfigSyncPayload>() {
+        @Override
+        public EanConfigSyncPayload decode(PacketByteBuf buf) {
+            return new EanConfigSyncPayload(EanServerSettings.createFromBuffer(buf));
+        }
+
+        @Override
+        public void encode(PacketByteBuf buf, EanConfigSyncPayload packet) {
+            packet.serverSettings.writeToBuffer(buf);
+        }
+    };
 
 }

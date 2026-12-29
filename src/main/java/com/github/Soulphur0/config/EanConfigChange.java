@@ -17,45 +17,45 @@ import net.minecraft.network.PacketByteBuf;
  * client's settings are updated via command (server-sided) and need to be
  * packed to be sent from the server to the client.<br>
  * <br>
- * 
+ *
  * @see EanConfigChangePayload
  */
 public class EanConfigChange {
-  public List<String> settingValues;
+    public List<String> settingValues;
 
-  // ? Constructor with arbitrary number of parameters.
-  // ¿ The first String determines the setting type, the rest of string depend on
-  // the setting in particular.
-  // ¿ The EanClientPacketHandler class redirects to the setting processing method
-  // for each client setting in its corresponding class.
-  public EanConfigChange(String... values) {
-    settingValues = Arrays.asList(values);
-  }
-
-  public EanConfigChange(List<String> values) {
-    this.settingValues = values;
-  }
-
-  // . NETWORKING
-
-  // ? Write all the values of the setting to the packet buff sequentially.
-  public void writeToBuffer(PacketByteBuf buf) {
-    buf.writeVarInt(settingValues.size());
-    for (String settingValue : settingValues) {
-      buf.writeString(settingValue);
-    }
-  }
-
-  // ? Read from the packet buf all the values of the setting sequentially.
-  // ¿ Used to rebuild this class object from a received packet.
-  public static EanConfigChange createFromBuffer(PacketByteBuf buf) {
-    int count = buf.readVarInt();
-    List<String> settingValues = new ArrayList<>(count);
-
-    for (int i = 0; i < count; i++) {
-      settingValues.add(buf.readString());
+    // ? Constructor with arbitrary number of parameters.
+    // ¿ The first String determines the setting type, the rest of string depend on
+    // the setting in particular.
+    // ¿ The EanClientPacketHandler class redirects to the setting processing method
+    // for each client setting in its corresponding class.
+    public EanConfigChange(String... values) {
+        settingValues = Arrays.asList(values);
     }
 
-    return new EanConfigChange(settingValues);
-  }
+    public EanConfigChange(List<String> values) {
+        this.settingValues = values;
+    }
+
+    // . NETWORKING
+
+    // ? Write all the values of the setting to the packet buff sequentially.
+    public void writeToBuffer(PacketByteBuf buf) {
+        buf.writeVarInt(settingValues.size());
+        for (String settingValue : settingValues) {
+            buf.writeString(settingValue);
+        }
+    }
+
+    // ? Read from the packet buf all the values of the setting sequentially.
+    // ¿ Used to rebuild this class object from a received packet.
+    public static EanConfigChange createFromBuffer(PacketByteBuf buf) {
+        int count = buf.readVarInt();
+        List<String> settingValues = new ArrayList<>(count);
+
+        for (int i = 0; i < count; i++) {
+            settingValues.add(buf.readString());
+        }
+
+        return new EanConfigChange(settingValues);
+    }
 }
